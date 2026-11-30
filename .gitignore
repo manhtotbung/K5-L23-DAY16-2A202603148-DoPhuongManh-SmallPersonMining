@@ -1,0 +1,7 @@
+# Không nộp ảnh gốc, nhãn COCO gốc, nhãn đã niêm phong và weights
+data/images/
+data/raw/
+data/gt_sealed/
+models/
+.venv/
+__pycache__/

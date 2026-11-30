@@ -1,0 +1,22 @@
+{
+  "schema": "day16-codex-v1",
+  "group_id": "2A202603148",
+  "track": "A",
+  "status": "completed",
+  "protocol": {
+    "pool": "coco2017-val-person-pool150-seed16",
+    "evaluation_unit": "image",
+    "baseline": {
+      "name": "Chọn ngẫu nhiên K ảnh từ kho ứng viên",
+      "seed": 16
+    },
+    "proposed": {
+      "name": "Xếp hạng không dùng nhãn: bất đồng yolo26s–yolo26n trên người nhỏ + số box người nhỏ tin cậy thấp của yolo26n",
+      "seed": null
+    },
+    "split_rule": "Lấy ngẫu nhiên (seed 16) 200 ảnh COCO val2017 có nhãn person; 50 ảnh đầu là dev (chỉnh trọng số), 150 ảnh còn lại là pool. Mỗi ảnh COCO là một ảnh Flickr độc lập nên group_id = scene-<image_id>; dev và pool không chung ảnh. Nhãn được tách vào data/gt_sealed, bước xếp hạng chỉ đọc nhãn dev.",
+    "verification_rule": "Sau khi khóa danh sách (outputs/locked_selection.json) mới mở nhãn COCO của pool. Detector đánh giá: Ultralytics yolo26n.pt, imgsz 640, CPU. Một người nhỏ được coi là đã phát hiện nếu có box person của yolo26n với conf >= 0.25 và IoU >= 0.50 (ghép tham lam theo conf, mỗi box ghép một nhãn). verified=true nếu ảnh có >= 1 người nhỏ không được phát hiện.",
+    "k": 20,
+    "target_failure": "Ảnh có ít nhất một người nhỏ (nhãn COCO person, iscrowd=0, diện tích mask < 32x32 = 1024 px theo định nghĩa 'small' của COCO) mà yolo26n bỏ sót ở ngưỡng tin cậy 0.25 và IoU 0.50."
+  }
+}

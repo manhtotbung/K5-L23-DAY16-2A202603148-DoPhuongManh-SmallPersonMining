@@ -1,0 +1,68 @@
+{
+  "pool_base_rate": [
+    49,
+    150
+  ],
+  "methods": {
+    "baseline": {
+      "hits": 4,
+      "k": 20,
+      "rate": 0.2,
+      "missed_small_persons": 12
+    },
+    "proposed": {
+      "hits": 17,
+      "k": 20,
+      "rate": 0.85,
+      "missed_small_persons": 76
+    },
+    "ablation_dis_only": {
+      "hits": 17,
+      "k": 20,
+      "rate": 0.85,
+      "missed_small_persons": 66
+    },
+    "ablation_low_only": {
+      "hits": 18,
+      "k": 20,
+      "rate": 0.9,
+      "missed_small_persons": 76
+    },
+    "baseline_seed17": {
+      "hits": 5,
+      "k": 20,
+      "rate": 0.25,
+      "missed_small_persons": 17
+    },
+    "baseline_seed18": {
+      "hits": 12,
+      "k": 20,
+      "rate": 0.6,
+      "missed_small_persons": 34
+    },
+    "baseline_seed19": {
+      "hits": 5,
+      "k": 20,
+      "rate": 0.25,
+      "missed_small_persons": 19
+    },
+    "baseline_seed20": {
+      "hits": 9,
+      "k": 20,
+      "rate": 0.45,
+      "missed_small_persons": 29
+    }
+  },
+  "baseline_5_seeds": {
+    "mean": 0.35,
+    "stdev": 0.1696,
+    "runs": [
+      0.2,
+      0.25,
+      0.6,
+      0.25,
+      0.45
+    ]
+  },
+  "diff_pp": 65.0
+}
