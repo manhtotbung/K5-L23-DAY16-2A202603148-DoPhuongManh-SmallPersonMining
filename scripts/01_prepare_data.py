@@ -48,6 +48,8 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     print("retry", sid, e)
                     time.sleep(2)
+            if not path.exists():
+                raise RuntimeError(f"Không thể tải ảnh {sid} từ {im['coco_url']}")
         sha = hashlib.sha256(path.read_bytes()).hexdigest()
         l = lic[im["license"]]
         # CC *-ND (id 3, 6): không cho phép tác phẩm phái sinh -> không chia sẻ ảnh vẽ box
