@@ -1,4 +1,11 @@
-"""Bước 4: mở nhãn pool SAU khi danh sách đã khóa, xác minh từng ảnh, ghi bằng chứng và ảnh minh họa.
+"""Bước 4: Mở nhãn pool SAU KHI danh sách đã khóa cứng, xác minh từng ảnh, ghi bằng chứng và ảnh minh họa.
+
+Phụ trách: Nguyễn Thị Minh Trang (MSSV: 2A202603107) - Nhóm Đề A
+Nhiệm vụ:
+- Xác minh tỷ lệ ảnh có lỗi mục tiêu (ít nhất 1 người nhỏ bị yolo26n bỏ sót ở conf >= 0.25, IoU >= 0.50).
+- Chạy ablation study (tách riêng tín hiệu bất đồng `dis` và tin cậy thấp `low`).
+- Đo phương sai đối chứng baseline trên 5 seed ngẫu nhiên (seed 16-20).
+- Xuất file bằng chứng chuẩn `evidence/selected.csv` và sinh 6 ảnh minh họa trong `evidence/figures/`.
 
 Chạy: python scripts/04_evaluate.py
 """
@@ -17,6 +24,11 @@ FIG_DIR = EVID / "figures"
 
 
 def draw(sid, file_name, gt, preds, title, out_path):
+    """Vẽ bounding box minh họa theo 3 màu quy ước:
+    - Xanh dương: box dự đoán của yolo26n với conf >= CONF_THR (0.25).
+    - Xanh lá: người nhỏ (diện tích < 1024 px) đã được mô hình phát hiện thành công.
+    - Đỏ: người nhỏ bị mô hình bỏ sót (False Negative).
+    """
     im = Image.open(IMG_DIR / file_name).convert("RGB")
     d = ImageDraw.Draw(im)
     missed = {id(g) for g in missed_small_persons(gt, preds)}
@@ -35,25 +47,39 @@ def draw(sid, file_name, gt, preds, title, out_path):
 
 
 def main():
+    # 1. Đọc danh sách đã khóa cứng từ bước 3 (đảm bảo không nhìn trước nhãn)
     locked = load_json(OUT / "locked_selection.json")
     split = {r["sample_id"]: r for r in read_split()}
+    
+    # 2. Mở nhãn ground-truth đã niêm phong và file dự đoán của detector mục tiêu
     gt_all = load_json(SEALED_GT)
     preds = load_json(PRED_DIR / f"{TARGET_MODEL}.json")
     with open(ROOT / "data_manifest.csv", encoding="utf-8") as f:
         share = {r["sample_id"]: r["share_allowed"] for r in csv.DictReader(f)}
 
+    # 3. Đánh giá lỗi mục tiêu trên toàn bộ 150 ảnh thuộc kho pool
     pool = [s for s, r in split.items() if r["role"] == "pool"]
     pos = {s: has_target_failure(gt_all[s], preds[s]) for s in pool}
     n_missed = {s: len(missed_small_persons(gt_all[s], preds[s])) for s in pool}
 
+    # 4. Tính toán kết quả cho từng phương pháp, bao gồm cả các nhánh ablation và 5 seed baseline
     results = {"pool_base_rate": [sum(pos.values()), len(pool)], "methods": {}}
     for name, ids in locked["lists"].items():
         hits = sum(pos[s] for s in ids)
-        results["methods"][name] = {"hits": hits, "k": len(ids), "rate": round(hits / len(ids), 4),
-                                    "missed_small_persons": sum(n_missed[s] for s in ids)}
+        results["methods"][name] = {
+            "hits": hits,
+            "k": len(ids),
+            "rate": round(hits / len(ids), 4),
+            "missed_small_persons": sum(n_missed[s] for s in ids)
+        }
+        
+    # Tính trung bình và độ lệch chuẩn của 5 seed baseline (seed 16 đến 20)
     base_runs = [v["rate"] for k, v in results["methods"].items() if k.startswith("baseline")]
-    results["baseline_5_seeds"] = {"mean": round(statistics.mean(base_runs), 4),
-                                   "stdev": round(statistics.stdev(base_runs), 4), "runs": base_runs}
+    results["baseline_5_seeds"] = {
+        "mean": round(statistics.mean(base_runs), 4),
+        "stdev": round(statistics.stdev(base_runs), 4),
+        "runs": base_runs
+    }
     b, p = results["methods"]["baseline"], results["methods"]["proposed"]
     results["diff_pp"] = round(100 * (p["rate"] - b["rate"]), 1)
     save_json(results, OUT / "results.json")

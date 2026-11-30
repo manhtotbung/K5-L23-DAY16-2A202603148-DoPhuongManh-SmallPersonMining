@@ -126,22 +126,24 @@ Ba giá trị 0,5, 1 và 2 bằng nhau trên dev. Nhóm chọn `w = 0,5`, mức 
 
 ### Phân tích lỗi và bước tiếp theo
 
+*(Phần việc do Nguyễn Thị Minh Trang thực hiện dựa trên kết quả chạy script `04_evaluate.py`)*
+
 **Ca sai 1: cảnh đông người chụp gần** (`203389`, `433103`, `054593`).
-- Các box có conf thấp và các box chỉ yolo26s thấy thường là *mảnh* của người lớn bị che, người bị cắt ở mép ảnh, hoặc phản chiếu. Chúng không phải người nhỏ trong nhãn.
-- Vì box dự đoán nhỏ hơn 48² px nên vẫn được tính vào `low` và `dis`. Nói cách khác, tín hiệu đo "độ lộn xộn của cảnh", không chỉ đo người nhỏ.
-- Hướng xử lý: loại box nằm phần lớn bên trong một box người lớn đã phát hiện, hoặc thêm điều kiện tỷ lệ cao/rộng của người đứng.
+- Các box có conf thấp và các box chỉ yolo26s thấy thường là *mảnh* của người lớn bị che khuất, người bị cắt ở mép ảnh, hoặc phản chiếu. Chúng không phải người nhỏ trong nhãn ground truth COCO.
+- Vì các box dự đoán nhỏ hơn 48² px nên vẫn được bộ lọc tính vào `low` và `dis`. Nói cách khác, tín hiệu đo "độ lộn xộn/phức tạp của cảnh", không chỉ đo riêng người nhỏ.
+- Hướng xử lý: loại bỏ các box nằm phần lớn bên trong một box người lớn đã phát hiện (containment filter), hoặc bổ sung ràng buộc tỷ lệ khung hình (chiều cao / chiều rộng) của người đứng.
 
 **Ca sai 2: lỗi định vị bị tính là bỏ sót** (`037689`).
-- Vận động viên ở giữa ảnh có box yolo26n (xanh dương) bao quanh, nhưng box quá rộng so với nhãn nên IoU < 0,5 và vẫn bị tính là "bỏ sót".
-- Như vậy định nghĩa lỗi gộp chung *bỏ sót* với *định vị kém*. Với người nhỏ, lệch vài pixel đã làm IoU giảm mạnh.
-- Hướng kiểm chứng: báo thêm kết quả ở IoU 0,3 và tách hai loại lỗi.
+- Vận động viên ở giữa ảnh có box yolo26n (xanh dương) bao quanh, nhưng box quá rộng so với nhãn nên IoU < 0,5 và vẫn bị thuật toán tính là "bỏ sót" (False Negative).
+- Như vậy định nghĩa lỗi gộp chung *bỏ sót hoàn toàn* với *định vị kém*. Đối với vật thể nhỏ, chỉ cần lệch vài pixel đã làm IoU tụt xuống dưới ngưỡng 0,5.
+- Hướng kiểm chứng: báo cáo thêm kết quả ở ngưỡng IoU 0,3 để tách bạch giữa lỗi phân loại bỏ sót và lỗi định vị bounding box.
 
-**Giới hạn khác**
-- Ablation cho thấy tín hiệu `low` đứng riêng đạt 18/20, nhỉnh hơn kết hợp 17/20. Trên dev cũng không phân biệt được các `w`. Với kho 150 ảnh, chênh 1 ảnh nằm trong nhiễu, nên **chưa kết luận** tín hiệu bất đồng có giá trị riêng. Chỉ dùng `dis` cũng gom được ít người bị sót hơn (66 so với 76 người).
-- Phương sai baseline lớn (20–60%), cần kho lớn hơn và nhiều seed để ước lượng chênh lệch chính xác hơn.
-- Nhãn COCO có thể thiếu người rất nhỏ. Khi đó ảnh bị đánh `false` dù mô hình thật sự bỏ sót, nên cần kiểm mắt các ca `false` có `dis > 0`.
+**Giới hạn thực nghiệm**
+- Ablation cho thấy tín hiệu `low` đứng riêng đạt 18/20, nhỉnh hơn kết hợp 17/20. Trên tập dev cũng không phân biệt được các giá trị `w`. Với kho ứng viên 150 ảnh, mức chênh lệch 1 ảnh nằm trong khoảng nhiễu thống kê, nên **chưa thể kết luận chắc chắn** tín hiệu bất đồng có giá trị độc lập. Tuy nhiên, nếu chỉ dùng `dis` thì gom được ít người bị sót hơn (66 so với 76 người).
+- Phương sai của baseline ngẫu nhiên khá lớn (dao động từ 20% đến 60% qua 5 seed, trung bình 35,0% ± 17,0%), do đó cần mở rộng kho dữ liệu lớn hơn để ước lượng khoảng tin cậy của mức chênh lệch chặt chẽ hơn.
+- Nhãn gốc COCO có thể bỏ sót người rất nhỏ ở hậu cảnh xa. Khi đó ảnh bị đánh nhãn `false` dù mô hình thực tế đã phát hiện đúng ca lỗi, vì vậy cần rà soát thủ công các ca `false` có điểm bất đồng cao (`dis > 0`).
 
-**Bước tiếp theo:** mở rộng kho lên khoảng 1000 ảnh và thêm ảnh không có người; thử thêm tín hiệu từ ảnh phóng to (chạy lại detector trên ảnh tile ×2); kiểm thủ công ca `false` để đo tỷ lệ thiếu nhãn.
+**Bước tiếp theo:** mở rộng kho ứng viên lên khoảng 1.000 ảnh và bổ sung thêm ảnh không có người (negative scenes); thử nghiệm thêm tín hiệu từ ảnh phóng to (chạy lại detector trên ảnh tile crop ×2); kiểm tra thủ công các ca `false` để định lượng tỷ lệ thiếu nhãn của tập dữ liệu gốc.
 
 ### Demo và đóng góp
 
